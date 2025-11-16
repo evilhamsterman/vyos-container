@@ -35,6 +35,11 @@ tasks:
     cmds:
       - yay -Sy --noconfirm {{ range .TOOLS }} {{.arch}} {{end}}
 
+  _install_tools_cachyos:
+    internal: true
+    cmd:
+      task: _install_tools_arch
+
   clean:
     sources:
       - "*.iso"
@@ -72,14 +77,14 @@ tasks:
     vars:
       LABEL:
         sh: /bin/ls -1 vyos*-generic-amd64.iso 2> /dev/null | head -n1 | grep -oP '(?<=vyos-).*(?=-generic-amd64\.iso)'
-      TYPE: '{{if (contains "stream" .LABEL)}}stream{{else}}rolling{{end}}'
-      TAGS: '{{if (eq .TYPE "rolling")}}-t {{$.NAME}}:latest {{end}}-t {{.NAME}}:{{.LABEL}} -t {{.NAME}}:{{.TYPE}}'
+      TYPE: '{{if not (contains "rolling" .LABEL)}}stream{{else}}rolling{{end}}'
+      TAGS: '-t {{$.NAME}}:{{.LABEL}}{{ if (eq .TYPE "stream") }}-stream{{end}} -t {{.NAME}}:latest -t {{.NAME}}:{{.TYPE}}'
       ARGS: '{{default "" .ARGS}}'
     sources:
       - "*.iso"
     deps:
       - task: extract_rootfs
-    cmd: docker build --output type=image,compression=zstd {{.TAGS}} {{.ARGS}} .
+    cmd: docker build {{.TAGS}} {{.ARGS}} .
 
   push:
     desc: Push the VYOS container to GHCR
