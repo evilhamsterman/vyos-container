@@ -7,8 +7,6 @@ on:
         description: URL to download ISO from
         required: true
         type: string
-  schedule:
-    - cron: "34 16 * * *"
 
 jobs:
   build-push:
