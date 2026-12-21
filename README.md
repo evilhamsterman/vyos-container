@@ -18,15 +18,22 @@ podman pull ghcr.io/evilhamsterman/vyos:<tag>
 > I am not associated VyOS Networks or the VyOS project in any way. These images are built from the official VyOS releases per their [documentation](https://docs.vyos.io/en/latest/installation/virtual/docker.html) as a convenience for users who want to run VyOS in a containerized environment.
 
 ## Tags
-Containers are automatically built for the Rolling release every day with the last 7 available for download.
+I build the latest [Stream](https://vyos.net/get/stream/) when they are released.
 
-I will also build the latest [Stream](https://vyos.net/get/stream/) when they are released.
-
-* `latest` - Latest Rolling release
-* `rolling` - Latest Rolling release
-* `YYYY.MM.DD-xxxx-rolling` - Specific Rolling release. See [VyOS Nightly Builds](https://github.com/vyos/vyos-nightly-build/releases) for recent names and changelogs.
+* `latest` - Latest Stream release
 * `stream` - Latest Stream release
-* `1.5-stream-YYYY-Qx` - Specific Stream release. See [VyOS Stream Releases](https://vyos.net/get/stream/)
+* `YYYY.MM-stream` - Specific Stream release. See [VyOS Stream Releases](https://vyos.net/get/stream/)
+* `1.5-stream-YYYY-Qx` - Older Stream releases
+
+## Verifying
+Images are signed with [cosign](https://github.com/sigstore/cosign) keyless signing from GitHub Actions:
+
+```bash
+cosign verify \
+  --certificate-identity-regexp '^https://github\.com/evilhamsterman/vyos-container/\.github/workflows/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  ghcr.io/evilhamsterman/vyos:<tag>
+```
 
 ## Building
 ### Requirements

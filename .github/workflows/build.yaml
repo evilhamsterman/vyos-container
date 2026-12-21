@@ -13,19 +13,13 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout build code
         uses: actions/checkout@v4
 
-      - name: Get latest image URL
-        if: github.event_name == 'schedule'
-        run: |
-          echo "URL=$(curl -Ls https://api.github.com/repos/vyos/vyos-nightly-build/releases/latest | jq -r '.assets[0].browser_download_url')" >> "$GITHUB_ENV"
-          curl -L https://github.com/vyos/vyos-nightly-build/raw/refs/heads/current/minisign.pub > minisign.pub
-
       - name: Set URL
-        if: github.event_name == 'workflow_dispatch'
         run: |
           echo "URL=${{inputs.url}}" >> "$GITHUB_ENV"
           echo -e "\nRWTR1ty93Oyontk6caB9WqmiQC4fgeyd/ejgRxCRGd2MQej7nqebHneP\n" > minisign.pub
@@ -44,6 +38,9 @@ jobs:
 
       - name: Install Task
         uses: arduino/setup-task@v2
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v4
 
       - name: Download ISO
         run: |
@@ -66,12 +63,5 @@ jobs:
       - name: Run Build and Push task
         run: task push
 
-      - name: Cleanup old packages
-        uses: dataaxiom/ghcr-cleanup-action@v1
-        if: github.event_name == 'schedule'
-        with:
-          dry-run: false
-          package: vyos
-          keep-n-tagged: 7
-          exclude-tags: '*stream*'
-          delete-untagged: true
+      - name: Sign image
+        run: task sign
