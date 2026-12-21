@@ -3,3 +3,4 @@ rootfs/
 *.squashfs
 *.tar
 .task/
+build-metadata.json

@@ -77,14 +77,13 @@ tasks:
     vars:
       LABEL:
         sh: /bin/ls -1 vyos*-generic-amd64.iso 2> /dev/null | head -n1 | grep -oP '(?<=vyos-).*(?=-generic-amd64\.iso)'
-      TYPE: '{{if not (contains "rolling" .LABEL)}}stream{{else}}rolling{{end}}'
-      TAGS: '-t {{$.NAME}}:{{.LABEL}}{{ if (eq .TYPE "stream") }}-stream{{end}} -t {{.NAME}}:latest -t {{.NAME}}:{{.TYPE}}'
+      TAGS: '-t {{.NAME}}:{{.LABEL}}-stream -t {{.NAME}}:latest -t {{.NAME}}:stream'
       ARGS: '{{default "" .ARGS}}'
     sources:
       - "*.iso"
     deps:
       - task: extract_rootfs
-    cmd: docker build {{.TAGS}} {{.ARGS}} .
+    cmd: docker build --metadata-file build-metadata.json {{.TAGS}} {{.ARGS}} .
 
   push:
     desc: Push the VYOS container to GHCR
@@ -92,6 +91,17 @@ tasks:
       task: build
       vars:
         ARGS: --push
+
+  sign:
+    desc: Sign an image with cosign. REF defaults to the last pushed build
+    vars:
+      DIGEST:
+        sh: jq -r '."containerimage.digest" // empty' build-metadata.json 2> /dev/null || true
+      REF: '{{default (print .NAME "@" .DIGEST) .REF}}'
+    preconditions:
+      - sh: echo "{{.REF}}" | grep -q '@sha256:'
+        msg: REF must be a digest reference (image@sha256:...)
+    cmd: cosign sign --yes {{.REF}}
 
   local-tags:
     desc: Create local tags of vyos images for shorter names
